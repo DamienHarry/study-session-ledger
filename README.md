@@ -14,6 +14,10 @@ Enter a date, `Optics`, `45` minutes, and a note such as “derive the double-sl
 
 Markdown export follows your search filter. JSON backup includes every entry. Importing the same backup twice keeps one entry per ID, and existing IDs win conflicts. Data lives in this browser profile. Use a single editing tab and export a backup to move between devices.
 
+## Physics experiment
+
+[Open Phase Loom](https://damienharry.github.io/study-session-ledger/phase-loom/) to compare oscillator orbits and export the raw trajectory. [Source and numerical tests](https://github.com/DamienHarry/DamienHarry/tree/main/projects/phase-loom).
+
 ## Contributing
 
 If you find an edge case, open an issue with a small, non-sensitive input, the expected output, and the browser you used. Fixes and accessibility improvements are welcome.

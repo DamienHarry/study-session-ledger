@@ -25,3 +25,13 @@ If you find an edge case, open an issue with a small, non-sensitive input, the e
 ## License
 
 [MIT](./LICENSE).
+
+## Review a study period
+
+Select **From** and **Through** to include both endpoints. Search is combined with the date range. See the total time, number of active dates and your five biggest subjects by minutes. The journal is paginated. Markdown includes every matching entry across pages and treats notes as literal text, including pasted links or HTML. JSON still backs up the entire journal.
+
+If another tab writes to the same store, the current draft stays visible and a stale save is blocked when the stored snapshot differs. Copy your draft, reload, then reconcile your edit. This is a best-effort check between tabs. Keep a backup and avoid simultaneous writes. Invalid stored data pauses writes. A restore validates the whole backup before merging and accepts up to 32 MiB of UTF-8 JSON, subject to browser quota.
+
+**按周复盘**　选择起止日期，可以同时按关键词筛选。统计包括总时长、学习天数和用时最多的五门科目。Markdown 导出全部匹配记录，JSON 备份始终包含全部科目。
+
+Test the shipped logic with `node --test test.cjs` on Node 18+.

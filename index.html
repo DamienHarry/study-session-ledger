@@ -34,15 +34,22 @@
     td,th { border-bottom:1px solid var(--line); padding:.5rem; text-align:left; vertical-align:top; }
     footer { border-top:1px solid var(--line); padding-top:.8rem; color:var(--muted); font-size:.9rem; }
     a { color:var(--accent); }
-    
+    [hidden]{display:none!important}article{padding:.8rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+    article h3{margin:.25rem 0;font-size:1rem}article pre{margin:.5rem 0}
+    #stats{font-weight:650;color:var(--accent)}
+    #breakdown{margin:1rem 0}#breakdown p{display:grid;grid-template-columns:minmax(0,1fr) minmax(50px,35%) auto;align-items:center;gap:.7rem;overflow-wrap:anywhere}
+    progress{accent-color:var(--accent);width:100%;min-width:0}#pages{justify-content:space-between}
+    .grid label{min-width:0}
   </style>
 </head>
 <body>
 <main>
 <header><h1>Study Session Ledger</h1><p>Keep a searchable study journal and export your sessions as Markdown or a restorable JSON backup.</p><p lang="zh-CN">按日期记录学习内容和用时，支持检索、修改、Markdown 导出与 JSON 备份。</p></header>
-<section><h2>Session · 学习记录</h2><form id="form"><div class="grid"><label>Date · 日期<input type="date" id="day" required></label><label>Minutes · 时长<input type="number" id="minutes" min="1" max="1440" value="30" required></label></div><label>Subject · 科目<input id="subject" maxlength="120" required placeholder="e.g. Optics"></label><label>Notes · 笔记<textarea id="notes" maxlength="30000" placeholder="What became clearer? What will you revisit?"></textarea></label><div class="actions"><button class="primary" type="submit">Save session · 保存</button><button type="button" id="reset">New entry · 新记录</button></div></form></section>
-<section><h2>Journal · 学习日志</h2><label>Search subject or notes · 搜索<input type="search" id="query"></label><p id="stats"></p><div id="entries"></div><div class="actions"><button id="md">Export filtered Markdown</button><button id="backup">Back up all entries</button></div><label>Restore JSON backup · 导入备份<input type="file" id="restore" accept=".json,application/json"></label><small>Matching IDs keep the existing entry. Notes are saved in this browser when local storage is available. Export backups before clearing browser data.</small></section>
-<p id="status" role="status" aria-live="polite"></p>
+<p id="status" role="status" aria-live="polite"></p><section><h2>Session · 学习记录</h2><form id="form"><div class="grid"><label>Date · 日期<input type="date" id="day" required></label><label>Minutes · 时长<input type="number" id="minutes" min="1" max="1440" value="30" required></label></div><label>Subject · 科目<input id="subject" maxlength="120" required placeholder="e.g. Optics"></label><label>Notes · 笔记<textarea id="notes" maxlength="30000" placeholder="What became clearer? What will you revisit?"></textarea></label><div class="actions"><button class="primary" type="submit">Save session · 保存</button><button type="button" id="reset">New entry · 新记录</button></div></form></section>
+<section><h2>Journal · 学习日志</h2><label>Search subject or notes · 搜索<input type="search" id="query"></label><div class="grid"><label>From · 开始日期<input type="date" id="from"></label><label>Through · 截止日期<input type="date" id="through"></label></div>
+<div class="actions"><button id="resetFilters">All sessions · 清除筛选</button></div>
+<p id="stats" role="status"></p><div id="breakdown"></div><div id="entries"></div><div class="actions" id="pages" hidden><button id="prev">← Previous</button><span id="range"></span><button id="next">Next →</button></div><div class="actions"><button id="md">Export filtered Markdown</button><button id="backup">Back up all entries</button></div><label>Restore JSON backup · 导入备份<input type="file" id="restore" accept=".json,application/json"></label><small>Matching IDs keep the existing entry. Notes are saved in this browser when local storage is available. Export backups before clearing browser data.</small></section>
+
 <footer>Runs locally in your browser · <a href="https://github.com/DamienHarry/study-session-ledger">Source and usage</a> · MIT</footer>
 </main>
 <script>
@@ -78,16 +85,38 @@ function mergeEntries(current, incoming) {
   for (const item of incoming.map(validateEntry)) if (!map.has(item.id)) map.set(item.id, item);
   return [...map.values()];
 }
-function filtered(entries, q) {
+function filtered(entries, q, from="", through="") {
   const needle = q.trim().toLocaleLowerCase();
-  return entries.filter(x => (x.subject + "\n" + x.notes).toLocaleLowerCase().includes(needle))
+  return entries.filter(x => (!from || x.day>=from) && (!through || x.day<=through) && (x.subject + "\n" + x.notes).toLocaleLowerCase().includes(needle))
     .sort((a, b) => b.day.localeCompare(a.day) || a.subject.localeCompare(b.subject));
 }
+function summarize(list) {
+  const days=new Set(), subjects=new Map();
+  let minutes=0;
+  for (const item of list) {
+    days.add(item.day);
+    minutes+=item.minutes;
+    subjects.set(item.subject,(subjects.get(item.subject)||0)+item.minutes);
+  }
+  return {days:days.size, minutes, subjects:[...subjects].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]))};
+}
 function markdown(entries) {
-  return entries.map(x => "## " + x.day + " · " + x.subject + " (" + x.minutes + " min)\n\n" + x.notes).join("\n\n") + "\n";
+  // Imported notes are arbitrary text. Keep remote images, HTML, and
+  // headings literal even when viewed in a Markdown renderer.
+  return entries.map(x => {
+    const heading=x.subject.replace(/[\r\n]+/g," ").replace(/[!-/:-@[-`{-~]/g,ch=>"&#"+ch.charCodeAt(0)+";");
+    let n=3;
+    for(const m of x.notes.matchAll(/`+/g))n=Math.max(n,m[0].length+1);
+    const fence="`".repeat(n);
+    return "## "+x.day+" · "+heading+" ("+x.minutes+" min)\n\n"+fence+"text\n"+x.notes+"\n"+fence;
+  }).join("\n\n")+"\n";
 }
 const key = "study-session-ledger.v1";
-let entries = [], editing = null, protectedStore = false;
+let entries = [], editing = null, protectedStore = false, snapshot = null, page = 0;
+const pageSize=40;
+function selection(){
+  return filtered(entries,$("query").value,$("from").value,$("through").value);
+}
 function initForm() {
   $("form").reset(); editing = null;
   const today = new Date();
@@ -95,14 +124,34 @@ function initForm() {
 }
 function persist(next) {
   if (protectedStore) throw Error("Storage could not be read. Open a fresh browser profile or restore a backup there.");
-  localStorage.setItem(key, JSON.stringify(next)); entries = next;
+  if (localStorage.getItem(key)!==snapshot)
+    throw Error("Another tab changed the journal. Copy your draft and reload before saving.");
+  const raw=JSON.stringify(next);
+  localStorage.setItem(key,raw);
+  snapshot=raw; entries=next;
 }
 function render() {
-  const list = filtered(entries, $("query").value);
-  $("stats").textContent = list.length + " sessions · " + list.reduce((sum, x) => sum + x.minutes, 0) + " minutes";
+  const list=selection(), totals=summarize(list);
+  const invalid=$("from").value && $("through").value && $("from").value>$("through").value;
+  $("stats").textContent=invalid?"End date precedes start · 截止日期早于开始日期":
+    list.length+" sessions · "+totals.days+" active days · "+totals.minutes+" minutes";
+  $("md").disabled=!list.length;
+  $("backup").disabled=protectedStore || !entries.length;
+  $("breakdown").replaceChildren();
+  for (const [name,min] of totals.subjects.slice(0,5)) {
+    const p=document.createElement("p"), bar=document.createElement("progress");
+    bar.max=totals.minutes;bar.value=min;bar.setAttribute("aria-label",name);
+    const subject=document.createElement("span");subject.textContent=name;
+    p.append(subject,bar,min+" min");$("breakdown").append(p);
+  }
+  page=Math.min(page,Math.max(0,Math.ceil(list.length/pageSize)-1));
+  const start=page*pageSize;
+  $("pages").hidden=list.length<=pageSize;
+  $("prev").disabled=!page;$("next").disabled=start+pageSize>=list.length;
+  $("range").textContent=(start+1)+"–"+Math.min(start+pageSize,list.length)+" / "+list.length;
   const container = $("entries"); container.replaceChildren();
   if (!list.length) container.textContent = entries.length ? "No matching sessions." : "Your first saved session will appear here.";
-  for (const entry of list) {
+  for (const entry of list.slice(start,start+pageSize)) {
     const article = document.createElement("article"), title = document.createElement("h3");
     title.textContent = entry.day + " · " + entry.subject + " · " + entry.minutes + " min";
     const notes = document.createElement("pre"); notes.textContent = entry.notes;
@@ -124,22 +173,28 @@ $("form").onsubmit = e => {
   } catch (err) { statusMessage("Could not save. " + err.message, true); }
 };
 $("reset").onclick = () => { initForm(); statusMessage(""); };
-$("query").oninput = render;
+for (const id of ["query","from","through"]) $(id).oninput=()=>{page=0;render();};
+$("resetFilters").onclick=()=>{$("query").value=$("from").value=$("through").value="";page=0;render();};
+$("prev").onclick=()=>{page--;render();};$("next").onclick=()=>{page++;render();};
 $("backup").onclick = () => downloadText("study-sessions.json", JSON.stringify(entries,null,2), "application/json");
-$("md").onclick = () => downloadText("study-sessions.md", markdown(filtered(entries,$("query").value)));
+$("md").onclick = () => downloadText("study-sessions.md", markdown(selection()));
 $("restore").onchange = async e => {
   try {
     const file = e.target.files[0]; if (!file) return;
-    const merged = mergeEntries(entries, JSON.parse(await file.text()));
+    if (file.size>32*1024*1024) throw Error("Backup exceeds 32 MiB.");
+    const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+    const merged = mergeEntries(entries, JSON.parse(text));
     const count = merged.length - entries.length; persist(merged); render(); statusMessage(count + " sessions imported.");
   } catch (err) { statusMessage("Import failed. " + err.message,true); }
   e.target.value = "";
 };
 window.addEventListener("storage", e => {
-  if (e.key === key || e.key === null) location.reload();
+  if (e.key !== key && e.key !== null) return;
+  if (e.storageArea!==localStorage || localStorage.getItem(key)===snapshot) return;
+  statusMessage("Journal changed in another tab. Your draft is still here. Copy it, then reload. 其他窗口修改了日志，请复制草稿后刷新。",true);
 });
 initForm();
-try { entries = mergeEntries([], JSON.parse(localStorage.getItem(key) || "[]")); }
+try { snapshot=localStorage.getItem(key); entries=mergeEntries([],JSON.parse(snapshot ?? "[]")); }
 catch { protectedStore = true; statusMessage("Stored data could not be read. Saving is paused to protect it.",true); }
 render();
 </script>

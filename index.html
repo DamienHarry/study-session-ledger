@@ -45,7 +45,7 @@
 <body>
 <main>
 <header><h1>Study Session Ledger</h1><p>Keep a searchable study journal and export your sessions as Markdown or a restorable JSON backup.</p><p lang="zh-CN">按日期记录学习内容和用时，支持检索、修改、Markdown 导出与 JSON 备份。</p></header>
-<p id="status" role="status" aria-live="polite"></p><section><h2>Session · 学习记录</h2><form id="form"><div class="grid"><label>Date · 日期<input type="date" id="day" required></label><label>Minutes · 时长<input type="number" id="minutes" min="1" max="1440" value="30" required></label></div><label>Subject · 科目<input id="subject" maxlength="120" required placeholder="e.g. Optics"></label><label>Notes · 笔记<textarea id="notes" maxlength="30000" placeholder="What became clearer? What will you revisit?"></textarea></label><div class="actions"><button class="primary" type="submit">Save session · 保存</button><button type="button" id="reset">New entry · 新记录</button></div></form></section>
+<p id="status" role="status" aria-live="polite"></p><section><h2>Session · 学习记录</h2><form id="form"><div class="grid"><label>Date · 日期<input type="date" id="day" required></label><label>Minutes · 时长<input type="number" id="minutes" min="1" max="1440" value="30" required></label></div><label>Subject · 科目<input id="subject" maxlength="120" required placeholder="e.g. Optics"></label><label>Notes · 笔记<textarea id="notes" maxlength="30000" placeholder="What became clearer? What will you revisit?"></textarea></label><div class="actions"><button class="primary" type="submit">Save session · 保存</button><button type="button" id="newEntry">New entry · 新记录</button></div></form></section>
 <section><h2>Journal · 学习日志</h2><label>Search subject or notes · 搜索<input type="search" id="query"></label><div class="grid"><label>From · 开始日期<input type="date" id="from"></label><label>Through · 截止日期<input type="date" id="through"></label></div>
 <div class="actions"><button id="resetFilters">All sessions · 清除筛选</button></div>
 <p id="stats" role="status"></p><div id="breakdown"></div><div id="entries"></div><div class="actions" id="pages" hidden><button id="prev">← Previous</button><span id="range"></span><button id="next">Next →</button></div><div class="actions"><button id="md">Export filtered Markdown</button><button id="backup">Back up all entries</button></div><label>Restore JSON backup · 导入备份<input type="file" id="restore" accept=".json,application/json"></label><small>Matching IDs keep the existing entry. Notes are saved in this browser when local storage is available. Export backups before clearing browser data.</small></section>
@@ -172,7 +172,7 @@ $("form").onsubmit = e => {
     persist([...entries.filter(x => x.id !== id), item]); initForm(); render(); statusMessage("Session saved · 已保存");
   } catch (err) { statusMessage("Could not save. " + err.message, true); }
 };
-$("reset").onclick = () => { initForm(); statusMessage(""); };
+$("newEntry").onclick = () => { initForm(); statusMessage(""); };
 for (const id of ["query","from","through"]) $(id).oninput=()=>{page=0;render();};
 $("resetFilters").onclick=()=>{$("query").value=$("from").value=$("through").value="";page=0;render();};
 $("prev").onclick=()=>{page--;render();};$("next").onclick=()=>{page++;render();};

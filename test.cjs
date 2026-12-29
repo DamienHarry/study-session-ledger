@@ -47,3 +47,7 @@ test("export cannot end the current fence using a note or inject another heading
   assert.equal(md.trim().split("\n").at(-1).length,7);
   assert.equal(md.match(/^## /gm).length,1);
 });
+test("form controls cannot shadow the reset method used at startup",()=>{
+  const form=html.split('<form id="form">')[1].split("</form>")[0];
+  assert.doesNotMatch(form,/\b(?:id|name)=["'](?:reset|submit|requestSubmit)["']/);
+});

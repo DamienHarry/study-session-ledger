@@ -1,0 +1,17 @@
+{
+  "format": "study-dates/1",
+  "topics": [
+    {
+      "topic": "Topic 01",
+      "studied": "2028-02-27"
+    },
+    {
+      "topic": "Topic 02",
+      "studied": "2028-02-27"
+    },
+    {
+      "topic": "Topic 03",
+      "studied": "2028-02-27"
+    }
+  ]
+}

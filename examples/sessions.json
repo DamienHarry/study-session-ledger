@@ -1,0 +1,30 @@
+[
+  {
+    "id": "example-1",
+    "day": "2028-02-24",
+    "subject": "Optics",
+    "minutes": 20,
+    "notes": "Draw the light path."
+  },
+  {
+    "id": "example-2",
+    "day": "2028-02-27",
+    "subject": "Optics",
+    "minutes": 35,
+    "notes": "Check lens signs."
+  },
+  {
+    "id": "example-3",
+    "day": "2028-02-27",
+    "subject": "Waves",
+    "minutes": 25,
+    "notes": "Find the second node."
+  },
+  {
+    "id": "example-4",
+    "day": "2028-02-27",
+    "subject": "Circuits",
+    "minutes": 45,
+    "notes": "Trace the loop."
+  }
+]

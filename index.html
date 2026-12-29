@@ -46,16 +46,60 @@
     #proposal{margin-top:12px}#proposal ul{margin:6px 0;overflow-wrap:anywhere}
     #proposal .actions{margin-bottom:0}
     [hidden]{display:none!important}
+    #studyDates{--accent:#53439c;background:#f7f7ff;border:1px solid #d3d4ef;border-radius:10px;padding:15px 17px;margin:16px 0}
+    #studyDates summary{font-weight:660;color:var(--accent);cursor:pointer;padding:3px 0}
+    #studyDates p,#studyDates small{font-size:14px;line-height:1.55;color:#444963}
+    #studyDates a{text-underline-offset:.18rem}
+    #studyDates .actions{margin-top:10px}
+    #studyDates button{font-size:14px;font-weight:600}
+    #studyDates button:disabled{opacity:.6}
+    #studyDates label{display:flex;align-items:center;gap:9px;font-size:14px}
+    #studyDates input[type=checkbox]{margin:0;flex:none;width:18px;height:18px;accent-color:#54439e}
+    #dateList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin:14px 0}
+    #dateList label{padding:10px 12px;border:1px solid #c6c8db;background:white;border-radius:8px;
+      line-height:1.45;overflow-wrap:anywhere;cursor:pointer;margin:0}
+    #dateList label:has(input:checked){border-color:var(--accent)}
+    #dateList small{display:block;font-weight:450;font-variant-numeric:tabular-nums}
+    #dateStatus{font-weight:650;overflow-wrap:anywhere}
+    #studyDates #dateStatus[data-error]{color:#913412}
+    #tryJournal{display:inline-block;margin-top:10px;text-underline-offset:.2rem}
+    #demoBanner{padding:10px 15px;background:#eeedff;color:#352d69;font-weight:650;border-radius:8px;margin:8px 0}
+    @media(max-width:430px){#studyDates{padding:12px}#studyDates button{width:100%}}
   </style>
 </head>
 <body>
 <main>
-<header><h1>Study Session Ledger</h1><p>Keep a searchable study journal and export your sessions as Markdown or a restorable JSON backup.</p><p lang="zh-CN">按日期记录学习内容和用时，支持检索、修改、Markdown 导出与 JSON 备份。</p></header>
+<header><h1>Study Session Ledger</h1><p>Keep a searchable study journal and export your sessions as Markdown or a restorable JSON backup.</p><p lang="zh-CN">按日期记录学习内容和用时，支持检索、修改、Markdown 导出与 JSON 备份。</p><a id="tryJournal" target="_blank" rel="noopener noreferrer">Try a sample journal · 用示例试排复习</a></header>
+<div id="demoBanner" hidden>Four example sessions · No saved journal was opened. 这是 4 条示例记录，未读取本地日志。</div>
 <div id="temporary" hidden role="note"><strong>Temporary journal · 临时日志</strong><p>Records stay in this tab only. Back up all entries as JSON before closing or refreshing. No entries are written to browser storage.</p><p lang="zh-CN">记录只保留在当前标签页。关闭或刷新前，请点「备份全部记录」下载 JSON。不会改写已有的浏览器日志。</p></div>
 <p id="status" role="status" aria-live="polite"></p><section><h2>Session · 学习记录</h2><form id="form"><div class="grid"><label>Date · 日期<input type="date" id="day" required></label><label>Minutes · 时长<input type="number" id="minutes" min="1" max="1440" value="30" required></label></div><label>Subject · 科目<input id="subject" maxlength="120" required placeholder="e.g. Optics"></label><label>Notes · 笔记<textarea id="notes" maxlength="30000" placeholder="What became clearer? What will you revisit?"></textarea></label><div class="actions"><button class="primary" type="submit">Save session · 保存</button><button type="button" id="newEntry">New entry · 新记录</button></div></form></section>
 <section><h2>Journal · 学习日志</h2><label>Search subject or notes · 搜索<input type="search" id="query"></label><div class="grid"><label>From · 开始日期<input type="date" id="from"></label><label>Through · 截止日期<input type="date" id="through"></label></div>
 <div class="actions"><button id="resetFilters">All sessions · 清除筛选</button></div>
-<p id="stats" role="status"></p><div id="breakdown"></div><div id="entries"></div><div class="actions" id="pages" hidden><button id="prev">← Previous</button><span id="range"></span><button id="next">Next →</button></div><div class="actions"><button id="md">Export filtered Markdown</button><button id="backup">Back up all entries · 备份全部记录</button></div><label>Preview JSON backup · 预览备份<input type="file" id="restore" accept=".json,application/json"></label><small>Matching IDs keep the existing entry. Notes are saved in this browser when local storage is available. Export backups before clearing browser data.</small>
+<p id="stats" role="status"></p><div id="breakdown"></div>
+<details id="studyDates">
+  <summary>Plan reviews · 导出学习日</summary>
+  <p>The latest matching date per subject, across all filtered pages. No notes, time spent or journal IDs.</p>
+  <p lang="zh-CN">每科只取筛选结果中的最近学习日，含其他分页。文件排除笔记、时长和记录编号。最多选 24 科，日期仍可见。</p>
+  <div class="actions">
+    <button type="button" id="dateAll">Latest 24 · 最近 24 科</button>
+    <button type="button" id="dateNone">Clear selection · 取消勾选</button>
+  </div>
+  <div id="dateList"></div>
+  <div class="actions" id="dateNav" hidden>
+    <button type="button" id="datePrev">Previous topics · 上一页</button>
+    <span id="dateRange"></span>
+    <button type="button" id="dateNext">More topics · 下一页</button>
+  </div>
+  <label><input type="checkbox" id="dateNames">Keep subject names · 保留科目名</label>
+  <p id="dateStatus" role="status"></p>
+  <div class="actions">
+    <button class="primary" id="saveDates" type="button">Save study-dates.json · 导出日期</button>
+    <a href="https://damienharry.github.io/review-calendar-ics/#balance" target="_blank" rel="noopener noreferrer">Open Review Calendar · 打开复习日历</a>
+  </div>
+  <p>Open this file with Review Calendar → Open JSON. Only the file you select is read.</p>
+  <p lang="zh-CN">打开多科复习排期，点「导入 JSON」选择日期文件。若要完整迁移日志，请另行备份全部记录。</p>
+</details>
+<div id="entries"></div><div class="actions" id="pages" hidden><button id="prev">← Previous</button><span id="range"></span><button id="next">Next →</button></div><div class="actions"><button id="md">Export filtered Markdown</button><button id="backup">Back up all entries · 备份全部记录</button></div><label>Preview JSON backup · 预览备份<input type="file" id="restore" accept=".json,application/json"></label><small>Matching IDs keep the existing entry. Notes are saved in this browser when local storage is available. Export backups before clearing browser data.</small>
 <div id="proposal" hidden><strong>Restore preview · 恢复预览</strong>
 <p id="summaryRestore" role="status"></p><ul id="conflicts"></ul>
 <small>Conflicting entries keep the current version. 已有编号的记录保留当前版本。</small>
@@ -163,8 +207,43 @@ function markdown(entries) {
     return "## "+x.day+" · "+heading+" ("+x.minutes+" min)\n\n"+fence+"text\n"+x.notes+"\n"+fence;
   }).join("\n\n")+"\n";
 }
+function latestDates(list) {
+  const dates = new Map();
+  for (const item of list) {
+    const name = item.subject.trim().normalize("NFC");
+    if (!dates.has(name) || dates.get(name)<item.day) dates.set(name,item.day);
+  }
+  return Array.from(dates,([topic,studied])=>({topic,studied})).sort((a,b)=>
+    a.studied === b.studied ? (a.topic<b.topic ? -1 : a.topic>b.topic ? 1 : 0) : a.studied>b.studied ? -1 : 1);
+}
+function studyDates(selected,names=false) {
+  const list = latestDates(selected);
+  if (!list.length || list.length>24) throw Error("Choose 1–24 topics. 请勾选 1 至 24 科。");
+  const newest=list[0].studied, oldest=list[list.length-1].studied;
+  if (oldest<"0001-01-01" || newest>"9999-12-22" || list.some(v=>!validDay(v.studied)) ||
+      Date.parse(newest)-Date.parse(oldest)>358*86400000) {
+    throw Error("Filter recent subjects within 358 days of each other. 请筛选最近学习日相距不超过 358 天的科目。");
+  }
+  if (names && list.some(v=>!v.topic || v.topic.length>160 ||
+      /[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u.test(v.topic))) {
+    throw Error("One name contains formatting characters. Turn off names. 科目名有特殊字符，请改用代号。");
+  }
+  return {format:"study-dates/1", topics:list.map((v,i)=>({
+    topic:names?v.topic:"Topic "+String(i+1).padStart(2,"0"), studied:v.studied,
+  }))};
+}
+function exampleSessions() {
+  return [
+    {id:"example-1",day:"2028-02-24",subject:"Optics",minutes:20,notes:"Draw the light path."},
+    {id:"example-2",day:"2028-02-27",subject:"Optics",minutes:35,notes:"Check lens signs."},
+    {id:"example-3",day:"2028-02-27",subject:"Waves",minutes:25,notes:"Find the second node."},
+    {id:"example-4",day:"2028-02-27",subject:"Circuits",minutes:45,notes:"Trace the loop."},
+  ];
+}
 const key = "study-session-ledger.v1";
-const loaded=readJournal(()=>localStorage.getItem(key),location.protocol==="blob:");
+const demo = location.hash === "#review";
+const loaded=readJournal(()=>localStorage.getItem(key),demo || location.protocol==="blob:");
+if(demo) loaded.entries=exampleSessions();
 let {entries,snapshot}=loaded;
 const temporary=loaded.mode==="temporary", protectedStore=loaded.mode==="protected";
 let editing=null, page=0, pending=null, revision=0, unbacked=false;
@@ -196,6 +275,94 @@ function persist(next) {
   localStorage.setItem(key,raw);
   snapshot=raw; entries=next; dismissPreview();
 }
+const selectionSize=12;
+let subjects=[], included=new Set(), topicPage=0;
+function selectedDates() {
+  const chosen=subjects.filter(row=>included.has(row.topic)).map(row=>({subject:row.topic, day:row.studied}));
+  return studyDates(chosen, $("dateNames").checked);
+}
+function updateDates() {
+  const label=$("dateStatus");
+  const picked=subjects.filter(row=>included.has(row.topic));
+  const aliases=new Map(picked.map((row,i)=>[row.topic,"Topic "+String(i+1).padStart(2,"0")]));
+  const names=$("dateNames").checked;
+  for(const box of $("dateList").querySelectorAll('input')) {
+    const item=subjects[Number(box.value)];
+    const checked=included.has(item.topic);
+    box.checked=checked;
+    box.disabled=!checked && included.size>=24;
+    const caption=box.nextElementSibling.querySelector("small");
+    caption.textContent=item.studied+(checked&&!names ? " → "+aliases.get(item.topic) : "");
+  }
+  $("dateAll").textContent=subjects.length>24?"Latest 24 · 最近 24 科":"Select all · 全选";
+  $("dateAll").disabled=!subjects.length;
+  $("dateNone").disabled=!included.size;
+  $("dateNames").disabled=!subjects.length;
+  label.removeAttribute("data-error");
+  try {
+    const file=selectedDates();
+    label.textContent=file.topics.length+" / "+subjects.length+" topics · "+
+      (names?"Names and dates · 含科目名和日期":"Aliases and dates · 仅代号与日期");
+    $("saveDates").disabled=false;
+  } catch (error) {
+    $("saveDates").disabled=true;
+    label.toggleAttribute("data-error",!!subjects.length);
+    label.textContent=subjects.length?error.message:"Add a session or change filters. 请添加记录或修改筛选。";
+  }
+}
+function drawTopics() {
+  const container=$("dateList");
+  container.replaceChildren();
+  const start=topicPage*selectionSize;
+  for (const [i,item] of subjects.slice(start,start+selectionSize).entries()) {
+    const row=document.createElement("label"),check=document.createElement("input");
+    const span=document.createElement("span");
+    check.type="checkbox";check.value=String(start+i);
+    span.textContent=item.topic;
+    span.append(document.createElement("small"));
+    check.onchange=()=>{
+      if (check.checked) included.add(item.topic);
+      else included.delete(item.topic);
+      $("dateNames").checked=false;
+      updateDates();
+    };
+    row.append(check,span);
+    container.append(row);
+  }
+  $("dateNav").hidden=subjects.length<=selectionSize;
+  $("datePrev").disabled=topicPage===0;
+  $("dateNext").disabled=start+selectionSize>=subjects.length;
+  $("dateRange").textContent=(start+1)+"–"+Math.min(start+selectionSize,subjects.length)+" / "+subjects.length;
+  updateDates();
+}
+function refreshDates(list) {
+  const current=latestDates(list);
+  if (current.length===subjects.length && current.every((v,i)=>
+        v.topic===subjects[i].topic && v.studied===subjects[i].studied) && $("dateStatus").textContent) return;
+  subjects=current;
+  topicPage=0;
+  included=new Set(subjects.length<=24?subjects.map(v=>v.topic):[]);
+  $("dateNames").checked=false;
+  drawTopics();
+}
+$("datePrev").onclick=()=>{topicPage--;drawTopics();};
+$("dateNext").onclick=()=>{topicPage++;drawTopics();};
+$("dateAll").onclick=()=>{
+  included=new Set(subjects.slice(0,24).map(row=>row.topic));
+  $("dateNames").checked=false;
+  topicPage=0;drawTopics();
+};
+$("dateNone").onclick=()=>{included.clear();$("dateNames").checked=false;updateDates();};
+$("dateNames").onchange=updateDates;
+$("saveDates").onclick=()=>{
+  try {
+    const payload=selectedDates();
+    downloadText("study-dates.json",JSON.stringify(payload,null,2)+"\n","application/json");
+  } catch(error) {
+    $("dateStatus").textContent=error.message;
+    $("dateStatus").setAttribute("data-error","");
+  }
+};
 function render() {
   const list=selection(), totals=summarize(list);
   const invalid=$("from").value && $("through").value && $("from").value>$("through").value;
@@ -203,6 +370,7 @@ function render() {
     list.length+(list.length===1?" session · ":" sessions · ")+totals.days+
       (totals.days===1?" active day · ":" active days · ")+totals.minutes+(totals.minutes===1?" minute":" minutes");
   $("md").disabled=!list.length;
+  refreshDates(list);
   $("backup").disabled=protectedStore || !entries.length;
   $("breakdown").replaceChildren();
   for (const [name,min] of totals.subjects.slice(0,5)) {
@@ -304,6 +472,10 @@ window.addEventListener("storage", e => {
 });
 initForm();
 $("temporary").hidden=!temporary;
+$("demoBanner").hidden=!demo;
+$("tryJournal").href=location.href.split("#")[0]+"#review";
+$("tryJournal").hidden=demo;
+$("studyDates").open=demo;
 if (protectedStore) {
   $("restore").disabled=true;
   $("form").querySelector("button[type=submit]").disabled=true;

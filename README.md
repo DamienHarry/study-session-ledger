@@ -2,7 +2,25 @@
 
 Keep a searchable study journal and export your sessions as Markdown or a restorable JSON backup. 按日期记录学习内容和用时，支持检索、修改、Markdown 导出与 JSON 备份。
 
-[Open the live app](https://damienharry.github.io/study-session-ledger/)
+[Open the journal](https://damienharry.github.io/study-session-ledger/) · [Try four sample sessions](https://damienharry.github.io/study-session-ledger/#review)
+
+## Plan reviews without sharing the journal
+
+[![Three subjects turn into numbered aliases and one last study date each](docs/handoff.png)](https://damienharry.github.io/study-session-ledger/#review)
+
+Open the sample in a new tab. This separate temporary session starts with [four fictional entries](examples/sessions.json). It neither reads nor writes the browser's stored journal. In your own journal, expand **Plan reviews**.
+
+1. Filter your journal. The export uses the latest matching date for each subject across all pages, even if you matched a word in the notes. The example has two Optics sessions. Setting **Through** to February 25, 2028 selects the earlier one.
+2. Choose up to 24 subjects. When there are more than 24, no subjects are preselected. **Latest 24** selects the most recent dates first. Subject names are case sensitive and normalized to Unicode NFC.
+3. Save [study-dates.json](examples/study-dates.json) and use **Open JSON** in [Review Calendar](https://damienharry.github.io/review-calendar-ics/#balance). The three subjects produce nine target reviews. Import the example day off there to see why one review needs an adjustment.
+
+The default handoff contains aliases and dates only. The list shows which local subject each alias represents. **Keep subject names** produces a [named file](examples/named.json). Neither option writes notes, minutes, entry IDs or your search terms. Dates can still be sensitive. The topic order and alias numbers can change with the selection. Narrow the selection to study dates no more than 358 days apart to fit the default review period. This file cannot restore the journal. Use the separate full backup to move devices.
+
+### 把学习日交给复习日历
+
+[在独立页面试用 4 条示例](https://damienharry.github.io/study-session-ledger/#review)，不会读取或修改原有日志。点「导出学习日」，按当前筛选条件从所有分页里取每科最近一次学习日期。示例中光学有两条记录。把截止日期改为 2028-02-25，只会保留 2 月 24 日那条。清除筛选后重新选择科目，即可导出三科的日期清单。
+
+[打开多科复习排期](https://damienharry.github.io/review-calendar-ics/#balance)，点「导入 JSON」，选择 `study-dates.json`。默认只带代号和日期，勾选「保留科目名」后才会带上科目原名。两种方式都省略时长、笔记和记录编号。最多选 24 科，学习日之间最多相差 358 天。日期清单不能用于恢复日志，请保留完整备份。
 
 ## Try it
 

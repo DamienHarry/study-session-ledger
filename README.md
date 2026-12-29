@@ -12,7 +12,17 @@ Download [index.html](./index.html) and open it in a modern browser. The applica
 
 Enter a date, `Optics`, `45` minutes, and a note such as “derive the double-slit fringe spacing”. Save, then search for `fringe`. The journal shows matching entries and their combined minutes. Choose **Edit** to update the original session.
 
-Markdown export follows your search filter. JSON backup includes every entry. Importing the same backup twice keeps one entry per ID, and existing IDs win conflicts. Data lives in this browser profile. Use a single editing tab and export a backup to move between devices.
+Markdown export follows your search filter. JSON backup includes every entry. Importing the same backup twice keeps one entry per ID, and existing IDs win conflicts. Saved data normally lives in this browser profile. Use a single editing tab and export a backup to move between devices.
+
+## Move a journal safely
+
+1. Use **Back up all entries** and check the downloaded JSON. It includes private notes, including entries hidden by the current filter.
+2. Choose the file under **Preview JSON backup** on the receiving device. Inspect counts of new, unchanged, conflicting and repeated entries. A conflicting ID keeps the existing entry. Different records sharing a new ID will stop the import. Repeated existing IDs are skipped.
+3. Choose **Add new entries** to merge or cancel without writing. Saving another session or receiving a change from another tab cancels the preview.
+
+The **Temporary journal** banner appears in the portable picker and when this browser blocks storage access. You can add, edit, preview, import and export without touching the browser's saved journal. Back up before closing or refreshing. The browser may suppress exit warnings. If existing stored data is malformed, the app pauses writes to protect it. Never clear storage before recovering a copy.
+
+**临时日志与恢复**　从打包页试用或浏览器禁止读取存储时，记录只留在当前页面。关闭或刷新前请备份全部记录。恢复时先预览新增、相同和冲突的条数，确认后才会添加新记录。相同编号保留本地版本。已保存的数据损坏时会暂停写入。
 
 ## Physics experiment
 

@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Study Session Ledger</title>
   <style>
     :root { --ink:#19292d; --muted:#506064; --line:#c7d1cd; --paper:#fafbf7; --accent:#7b411f; }
@@ -40,15 +42,24 @@
     #breakdown{margin:1rem 0}#breakdown p{display:grid;grid-template-columns:minmax(0,1fr) minmax(50px,35%) auto;align-items:center;gap:.7rem;overflow-wrap:anywhere}
     progress{accent-color:var(--accent);width:100%;min-width:0}#pages{justify-content:space-between}
     .grid label{min-width:0}
+    #temporary,#proposal{background:#fff4df;color:#563714;border:1px solid #d6b070;border-radius:8px;padding:14px 17px}
+    #proposal{margin-top:12px}#proposal ul{margin:6px 0;overflow-wrap:anywhere}
+    #proposal .actions{margin-bottom:0}
+    [hidden]{display:none!important}
   </style>
 </head>
 <body>
 <main>
 <header><h1>Study Session Ledger</h1><p>Keep a searchable study journal and export your sessions as Markdown or a restorable JSON backup.</p><p lang="zh-CN">按日期记录学习内容和用时，支持检索、修改、Markdown 导出与 JSON 备份。</p></header>
+<div id="temporary" hidden role="note"><strong>Temporary journal · 临时日志</strong><p>Records stay in this tab only. Back up all entries as JSON before closing or refreshing. No entries are written to browser storage.</p><p lang="zh-CN">记录只保留在当前标签页。关闭或刷新前，请点「备份全部记录」下载 JSON。不会改写已有的浏览器日志。</p></div>
 <p id="status" role="status" aria-live="polite"></p><section><h2>Session · 学习记录</h2><form id="form"><div class="grid"><label>Date · 日期<input type="date" id="day" required></label><label>Minutes · 时长<input type="number" id="minutes" min="1" max="1440" value="30" required></label></div><label>Subject · 科目<input id="subject" maxlength="120" required placeholder="e.g. Optics"></label><label>Notes · 笔记<textarea id="notes" maxlength="30000" placeholder="What became clearer? What will you revisit?"></textarea></label><div class="actions"><button class="primary" type="submit">Save session · 保存</button><button type="button" id="newEntry">New entry · 新记录</button></div></form></section>
 <section><h2>Journal · 学习日志</h2><label>Search subject or notes · 搜索<input type="search" id="query"></label><div class="grid"><label>From · 开始日期<input type="date" id="from"></label><label>Through · 截止日期<input type="date" id="through"></label></div>
 <div class="actions"><button id="resetFilters">All sessions · 清除筛选</button></div>
-<p id="stats" role="status"></p><div id="breakdown"></div><div id="entries"></div><div class="actions" id="pages" hidden><button id="prev">← Previous</button><span id="range"></span><button id="next">Next →</button></div><div class="actions"><button id="md">Export filtered Markdown</button><button id="backup">Back up all entries</button></div><label>Restore JSON backup · 导入备份<input type="file" id="restore" accept=".json,application/json"></label><small>Matching IDs keep the existing entry. Notes are saved in this browser when local storage is available. Export backups before clearing browser data.</small></section>
+<p id="stats" role="status"></p><div id="breakdown"></div><div id="entries"></div><div class="actions" id="pages" hidden><button id="prev">← Previous</button><span id="range"></span><button id="next">Next →</button></div><div class="actions"><button id="md">Export filtered Markdown</button><button id="backup">Back up all entries · 备份全部记录</button></div><label>Preview JSON backup · 预览备份<input type="file" id="restore" accept=".json,application/json"></label><small>Matching IDs keep the existing entry. Notes are saved in this browser when local storage is available. Export backups before clearing browser data.</small>
+<div id="proposal" hidden><strong>Restore preview · 恢复预览</strong>
+<p id="summaryRestore" role="status"></p><ul id="conflicts"></ul>
+<small>Conflicting entries keep the current version. 已有编号的记录保留当前版本。</small>
+<div class="actions"><button type="button" id="confirm" class="primary">Add new entries · 仅添加新记录</button><button type="button" id="cancel">Cancel · 取消</button></div></div></section>
 
 <footer>Runs locally in your browser · <a href="https://github.com/DamienHarry/study-session-ledger">Source and usage</a> · MIT</footer>
 </main>
@@ -79,11 +90,52 @@ function validateEntry(x) {
       typeof x.notes !== "string" || x.notes.length > 30000) throw Error("Invalid entry in backup.");
   return {id:x.id, day:x.day, subject:x.subject.trim(), minutes:x.minutes, notes:x.notes};
 }
-function mergeEntries(current, incoming) {
+function sameEntry(a,b) {
+  return a.day===b.day && a.minutes===b.minutes && a.subject===b.subject && a.notes===b.notes;
+}
+function propose(current,incoming) {
   if (!Array.isArray(incoming)) throw Error("Expected a JSON array of sessions.");
-  const map = new Map(current.map(x => [x.id, x]));
-  for (const item of incoming.map(validateEntry)) if (!map.has(item.id)) map.set(item.id, item);
-  return [...map.values()];
+  const local = new Map(current.map(x=>[x.id,x])), unique=new Map();
+  const added=[], conflicts=[];
+  let unchanged=0, repeated=0;
+  for (const item of incoming.map(validateEntry)) {
+    const seen=unique.get(item.id);
+    if (seen) {
+      if (!sameEntry(seen,item)) {
+        const here=local.get(item.id);
+        if (!here) throw Error("Backup contains different entries with the same new ID.");
+        // Existing IDs cannot be overwritten. Keep one conflicting example
+        // in the preview even when another occurrence matches the journal.
+        if (sameEntry(here,seen)) unique.set(item.id,item);
+      }
+      repeated++;
+      continue;
+    }
+    unique.set(item.id,item);
+  }
+  for (const item of unique.values()) {
+    const here=local.get(item.id);
+    if (!here) added.push(item);
+    else if (sameEntry(here,item)) unchanged++;
+    else conflicts.push({here,item});
+  }
+  return {added,conflicts,unchanged,repeated};
+}
+function mergeEntries(current,incoming) {
+  return current.concat(propose(current,incoming).added);
+}
+function readJournal(read,preview) {
+  const empty={entries:[],snapshot:null};
+  if (preview) return {...empty,mode:"temporary"};
+  let snapshot;
+  try { snapshot=read(); }
+  catch { return {...empty,mode:"temporary"}; }
+  try { return {entries:mergeEntries([],JSON.parse(snapshot??"[]")),snapshot,mode:"local"}; }
+  catch { return {...empty,mode:"protected"}; }
+}
+function entryID(random) {
+  if (typeof random.randomUUID==="function") return random.randomUUID();
+  return Array.from(random.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");
 }
 function filtered(entries, q, from="", through="") {
   const needle = q.trim().toLocaleLowerCase();
@@ -112,7 +164,17 @@ function markdown(entries) {
   }).join("\n\n")+"\n";
 }
 const key = "study-session-ledger.v1";
-let entries = [], editing = null, protectedStore = false, snapshot = null, page = 0;
+const loaded=readJournal(()=>localStorage.getItem(key),location.protocol==="blob:");
+let {entries,snapshot}=loaded;
+const temporary=loaded.mode==="temporary", protectedStore=loaded.mode==="protected";
+let editing=null, page=0, pending=null, revision=0, unbacked=false;
+function dismissPreview() {
+  revision++;pending=null;
+  $("proposal").hidden=true;
+  $("conflicts").replaceChildren();
+  $("summaryRestore").textContent="";
+  $("confirm").disabled=true;
+}
 const pageSize=40;
 function selection(){
   return filtered(entries,$("query").value,$("from").value,$("through").value);
@@ -124,17 +186,22 @@ function initForm() {
 }
 function persist(next) {
   if (protectedStore) throw Error("Storage could not be read. Open a fresh browser profile or restore a backup there.");
+  if (temporary) {
+    entries=next; unbacked=true; dismissPreview();
+    return;
+  }
   if (localStorage.getItem(key)!==snapshot)
     throw Error("Another tab changed the journal. Copy your draft and reload before saving.");
   const raw=JSON.stringify(next);
   localStorage.setItem(key,raw);
-  snapshot=raw; entries=next;
+  snapshot=raw; entries=next; dismissPreview();
 }
 function render() {
   const list=selection(), totals=summarize(list);
   const invalid=$("from").value && $("through").value && $("from").value>$("through").value;
   $("stats").textContent=invalid?"End date precedes start · 截止日期早于开始日期":
-    list.length+" sessions · "+totals.days+" active days · "+totals.minutes+" minutes";
+    list.length+(list.length===1?" session · ":" sessions · ")+totals.days+
+      (totals.days===1?" active day · ":" active days · ")+totals.minutes+(totals.minutes===1?" minute":" minutes");
   $("md").disabled=!list.length;
   $("backup").disabled=protectedStore || !entries.length;
   $("breakdown").replaceChildren();
@@ -167,35 +234,81 @@ function render() {
 $("form").onsubmit = e => {
   e.preventDefault();
   try {
-    const id = editing || crypto.randomUUID();
+    const id = editing || entryID(crypto);
     const item = validateEntry({id, day:$("day").value, subject:$("subject").value, minutes:Number($("minutes").value), notes:$("notes").value});
-    persist([...entries.filter(x => x.id !== id), item]); initForm(); render(); statusMessage("Session saved · 已保存");
+    persist([...entries.filter(x => x.id !== id), item]); initForm(); render(); statusMessage(temporary ? "Added to this tab only. Back up before leaving. 仅存于本页，请及时备份。" : "Session saved · 已保存");
   } catch (err) { statusMessage("Could not save. " + err.message, true); }
 };
 $("newEntry").onclick = () => { initForm(); statusMessage(""); };
 for (const id of ["query","from","through"]) $(id).oninput=()=>{page=0;render();};
 $("resetFilters").onclick=()=>{$("query").value=$("from").value=$("through").value="";page=0;render();};
 $("prev").onclick=()=>{page--;render();};$("next").onclick=()=>{page++;render();};
-$("backup").onclick = () => downloadText("study-sessions.json", JSON.stringify(entries,null,2), "application/json");
+$("backup").onclick = () => {
+  downloadText("study-sessions.json", JSON.stringify(entries,null,2), "application/json");
+  unbacked=false;
+  statusMessage("Backup requested. Check the downloaded file before closing. 请确认 JSON 文件已下载。");
+};
 $("md").onclick = () => downloadText("study-sessions.md", markdown(selection()));
 $("restore").onchange = async e => {
+  dismissPreview();
+  const token=revision, file=e.target.files[0];
+  e.target.value="";
+  if(!file || protectedStore)return;
   try {
-    const file = e.target.files[0]; if (!file) return;
     if (file.size>32*1024*1024) throw Error("Backup exceeds 32 MiB.");
-    const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
-    const merged = mergeEntries(entries, JSON.parse(text));
-    const count = merged.length - entries.length; persist(merged); render(); statusMessage(count + " sessions imported.");
-  } catch (err) { statusMessage("Import failed. " + err.message,true); }
-  e.target.value = "";
+    const bytes=await file.arrayBuffer();
+    if (token!==revision) return;
+    const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+    const plan=propose(entries, JSON.parse(text));
+    pending=plan;
+    $("summaryRestore").textContent=plan.added.length+" new 新增 · "+plan.unchanged+" unchanged 相同 · "+
+      plan.conflicts.length+" conflicts 冲突 · "+plan.repeated+" repeated 重复";
+    for(const {here,item} of plan.conflicts.slice(0,5)){
+      const li=document.createElement("li");
+      li.textContent=here.day+" · "+here.subject+" / "+item.day+" · "+item.subject;
+      $("conflicts").append(li);
+    }
+    $("confirm").disabled=!plan.added.length;
+    $("proposal").hidden=false;
+    statusMessage("Backup preview only. Journal unchanged. 仅预览，尚未写入。");
+    $(plan.added.length?"confirm":"cancel").focus();
+  } catch (err) {
+    if(token===revision)statusMessage("Import failed. " + err.message,true);
+  }
 };
+$("cancel").onclick=()=>{
+  dismissPreview();statusMessage("Canceled. Journal unchanged. 已取消。");$("restore").focus();
+};
+$("confirm").onclick=()=>{
+  if (!pending || !pending.added.length)return;
+  try {
+    const count=pending.added.length;
+    persist(entries.concat(pending.added));
+    render();
+    statusMessage(count+" added · 已添加 "+count+" 条"+(temporary?"（仅本页，请备份）":""));
+    $("backup").focus();
+  } catch(err) {
+    dismissPreview();statusMessage("Could not import. "+err.message,true);
+  }
+};
+window.addEventListener("beforeunload",event=>{
+  if(!unbacked)return;
+  event.preventDefault();event.returnValue=true;
+});
 window.addEventListener("storage", e => {
-  if (e.key !== key && e.key !== null) return;
-  if (e.storageArea!==localStorage || localStorage.getItem(key)===snapshot) return;
+  if (temporary || protectedStore || (e.key !== key && e.key !== null)) return;
+  try { if (e.storageArea!==localStorage || localStorage.getItem(key)===snapshot) return; }
+  catch { /* Storage access changed. Keep the draft and decline any pending merge. */ }
+  dismissPreview();
   statusMessage("Journal changed in another tab. Your draft is still here. Copy it, then reload. 其他窗口修改了日志，请复制草稿后刷新。",true);
 });
 initForm();
-try { snapshot=localStorage.getItem(key); entries=mergeEntries([],JSON.parse(snapshot ?? "[]")); }
-catch { protectedStore = true; statusMessage("Stored data could not be read. Saving is paused to protect it.",true); }
+$("temporary").hidden=!temporary;
+if (protectedStore) {
+  $("restore").disabled=true;
+  $("form").querySelector("button[type=submit]").disabled=true;
+  statusMessage("Stored data could not be read. Saving is paused to protect it. 已暂停写入，保留原始数据。",true);
+}
 render();
 </script>
 </body>
